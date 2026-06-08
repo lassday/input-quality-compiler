@@ -22,7 +22,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test __tests__/smoke.test.mjs",
+    "test": "node --test \"__tests__/**/*.test.mjs\"",
     "test:full": "node --test __tests__/smoke.test.mjs __tests__/parity.test.mjs test/parity.test.mjs",
     "postinstall": "node scripts/postinstall.mjs || true",
     "release": "node scripts/release.mjs",
