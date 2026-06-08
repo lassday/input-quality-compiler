@@ -359,6 +359,48 @@ Replace the default Brian-term dictionary at runtime with your own. Pass an abso
 
 The default dictionary is exposed as a static file at `@trelmir-os/input-quality-compiler/dictionary` — use it as a starting point for customization.
 
+### `mergeDictionaries(base, ...packs)` → `merged`
+
+Combine the base dictionary with one or more **vertical packs** (Legal, Medical, DevOps, Finance — or your own internal jargon pack) without forking the bundled JSON. Packs override the base on canonical conflicts, aliases UNION (a base term's aliases survive when a pack overrides its other fields), and contextTokens merge additively per scope.
+
+A 20-term Legal smoke pack ships in the published tarball at `examples/iqc-pack-legal.json` — use it as a template for your own packs.
+
+```js
+import fs from "node:fs";
+import { mergeDictionaries, reloadDictionary } from "@trelmir-os/input-quality-compiler";
+
+const base  = JSON.parse(fs.readFileSync("./node_modules/@trelmir-os/input-quality-compiler/src/default-dictionary.json", "utf8"));
+const legal = JSON.parse(fs.readFileSync("./node_modules/@trelmir-os/input-quality-compiler/examples/iqc-pack-legal.json", "utf8"));
+
+const merged = mergeDictionaries(base, legal);
+fs.writeFileSync("/tmp/my-merged-dict.json", JSON.stringify(merged));
+reloadDictionary("/tmp/my-merged-dict.json");
+
+// Now "subpena" → "Subpoena", "depo" → "Deposition", "tortuous interference" → "Tortious Interference"
+```
+
+**Pack schema** (matches the loader's expected shape):
+
+```json
+{
+  "_meta": { "name": "@yourorg/iqc-pack-yourvertical", "version": "0.1.0" },
+  "entries": [
+    {
+      "canonical": "YourCanonicalTerm",
+      "aliases": ["alias1", "common typo", "shorthand"],
+      "contextScope": "yourcontext",
+      "confidence": "high",
+      "phrase": false
+    }
+  ],
+  "contextTokens": {
+    "yourcontext": ["trigger", "tokens"]
+  }
+}
+```
+
+Validation is fail-closed — `mergeDictionaries` throws if a pack is malformed (non-object, missing `entries` array, entry without `canonical`).
+
 ### `getDictionaryStats()` → `{entries, aliases, contextScopes, dictionaryPath}`
 
 Introspect the currently-loaded dictionary.

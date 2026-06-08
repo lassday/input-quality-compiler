@@ -205,6 +205,115 @@ function _extractFileRefs(cleanedText) {
 let _dictionaryCache = null;
 let _dictionaryPath = path.join(__dirname, "brian-term-dictionary.json");
 
+/**
+ * Merge a base dictionary with N add-on packs into a single dictionary,
+ * reusing the SAME schema the loader already understands. Per Path 2 verdict
+ * (cco-1780954243925), packs OVERRIDE the base on canonical conflicts but
+ * aliases UNION (a base term's aliases survive even when a pack overrides
+ * its other fields), and contextTokens union additively (packs can extend
+ * existing scopes or add new ones).
+ *
+ * Validates at load time and throws on malformed input (fail-closed). Use
+ * this when you want a customized dictionary without forking the bundled
+ * default — load the base via reloadDictionary, load each pack JSON, merge,
+ * then reloadDictionary(mergedPath) to install it.
+ *
+ * @param {object} base   The base dictionary (must have an `entries` array).
+ * @param {...object} packs Each pack must match the dictionary schema:
+ *                         { entries, contextTokens?, _meta? }
+ * @returns {object} The merged dictionary in the same schema.
+ * @throws {TypeError|Error} on malformed base or pack.
+ *
+ * Example:
+ *   import { mergeDictionaries, reloadDictionary } from "@trelmir-os/input-quality-compiler";
+ *   import baseDict from "@trelmir-os/input-quality-compiler/dictionary" assert { type: "json" };
+ *   import legalPack from "./iqc-pack-legal.json" assert { type: "json" };
+ *   const merged = mergeDictionaries(baseDict, legalPack);
+ *   fs.writeFileSync("./merged-dictionary.json", JSON.stringify(merged));
+ *   reloadDictionary("./merged-dictionary.json");
+ */
+export function mergeDictionaries(base, ...packs) {
+  if (!base || typeof base !== "object") {
+    throw new TypeError("mergeDictionaries: base must be an object");
+  }
+  if (!Array.isArray(base.entries)) {
+    throw new TypeError("mergeDictionaries: base.entries must be an array");
+  }
+  // Index base entries by canonical for O(1) lookups during pack application.
+  // Clone entries so callers can't accidentally mutate the source.
+  const byCanonical = new Map();
+  for (const entry of base.entries) {
+    if (!entry || typeof entry !== "object") continue;
+    if (typeof entry.canonical !== "string" || entry.canonical.length === 0) continue;
+    byCanonical.set(entry.canonical, {
+      ...entry,
+      aliases: Array.isArray(entry.aliases) ? [...entry.aliases] : [],
+    });
+  }
+  // contextTokens — union of base + all packs, scope by scope.
+  const mergedContextTokens = {};
+  if (base.contextTokens && typeof base.contextTokens === "object") {
+    for (const [scope, tokens] of Object.entries(base.contextTokens)) {
+      mergedContextTokens[scope] = Array.isArray(tokens) ? [...tokens] : [];
+    }
+  }
+  // Apply each pack in order. Later packs override earlier packs on
+  // canonical conflicts; aliases always union.
+  for (let i = 0; i < packs.length; i++) {
+    const pack = packs[i];
+    if (!pack || typeof pack !== "object") {
+      throw new TypeError(`mergeDictionaries: pack[${i}] must be an object`);
+    }
+    if (!Array.isArray(pack.entries)) {
+      throw new TypeError(`mergeDictionaries: pack[${i}].entries must be an array`);
+    }
+    for (const entry of pack.entries) {
+      if (!entry || typeof entry !== "object") {
+        throw new Error(`mergeDictionaries: pack[${i}] contains a non-object entry`);
+      }
+      if (typeof entry.canonical !== "string" || entry.canonical.length === 0) {
+        throw new Error(`mergeDictionaries: pack[${i}] entry missing canonical`);
+      }
+      const existing = byCanonical.get(entry.canonical);
+      if (existing) {
+        // Pack overrides scalar fields. Aliases UNION (deduplicated).
+        const mergedAliases = Array.from(new Set([
+          ...(existing.aliases || []),
+          ...(Array.isArray(entry.aliases) ? entry.aliases : []),
+        ]));
+        byCanonical.set(entry.canonical, {
+          ...existing,
+          ...entry,
+          aliases: mergedAliases,
+        });
+      } else {
+        byCanonical.set(entry.canonical, {
+          ...entry,
+          aliases: Array.isArray(entry.aliases) ? [...entry.aliases] : [],
+        });
+      }
+    }
+    // contextTokens union — additive merge per scope.
+    if (pack.contextTokens && typeof pack.contextTokens === "object") {
+      for (const [scope, tokens] of Object.entries(pack.contextTokens)) {
+        if (!Array.isArray(tokens)) continue;
+        const existing = mergedContextTokens[scope] || [];
+        mergedContextTokens[scope] = Array.from(new Set([...existing, ...tokens]));
+      }
+    }
+  }
+  return {
+    entries: Array.from(byCanonical.values()),
+    contextTokens: mergedContextTokens,
+    _meta: {
+      mergedFromBase: (base._meta && base._meta.name) || "base",
+      packCount: packs.length,
+      packNames: packs.map(p => (p._meta && p._meta.name) || "unnamed"),
+      mergedAt: new Date().toISOString(),
+    },
+  };
+}
+
 export function reloadDictionary(altPath) {
   if (altPath) _dictionaryPath = altPath;
   const raw = fs.readFileSync(_dictionaryPath, "utf8");

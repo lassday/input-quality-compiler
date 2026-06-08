@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "name": "@trelmir-os/iqc-pack-legal",
+    "version": "0.1.0",
+    "vertical": "legal",
+    "description": "20-term Legal vertical smoke pack — proves the pack-merge substrate works end-to-end. Real packs would ship privately at $29-$99/mo per team.",
+    "termCount": 20,
+    "schemaVersion": "iqc-dictionary-1"
+  },
+  "entries": [
+    { "canonical": "Plaintiff", "aliases": ["plantiff", "plaintif", "plantif"], "confidence": "high", "phrase": false },
+    { "canonical": "Defendant", "aliases": ["defendent", "defndant", "defendat"], "confidence": "high", "phrase": false },
+    { "canonical": "Affidavit", "aliases": ["affidavid", "afidavit", "affadavit"], "confidence": "high", "phrase": false },
+    { "canonical": "Subpoena", "aliases": ["supeona", "subpena", "supoena", "subponea"], "confidence": "high", "phrase": false },
+    { "canonical": "Litigation", "aliases": ["litigation", "lit"], "confidence": "high", "phrase": false },
+    { "canonical": "Deposition", "aliases": ["deposition", "depo", "deps"], "confidence": "high", "phrase": false },
+    { "canonical": "Counsel", "aliases": ["counsil", "council"], "contextScope": "legal", "confidence": "medium", "phrase": false },
+    { "canonical": "Discovery", "aliases": ["discovery"], "contextScope": "legal", "confidence": "medium", "phrase": false },
+    { "canonical": "Brief", "aliases": ["brief"], "contextScope": "legal", "confidence": "low", "phrase": false },
+    { "canonical": "Habeas Corpus", "aliases": ["habeas corpus", "habeas", "habeus corpus"], "confidence": "high", "phrase": true },
+    { "canonical": "Pro Bono", "aliases": ["pro bono", "probono", "pro-bono"], "confidence": "high", "phrase": true },
+    { "canonical": "Voir Dire", "aliases": ["voir dire", "voir-dire", "vour dire"], "confidence": "high", "phrase": true },
+    { "canonical": "Quid Pro Quo", "aliases": ["quid pro quo", "quidproquo", "quid-pro-quo"], "confidence": "high", "phrase": true },
+    { "canonical": "Stare Decisis", "aliases": ["stare decisis", "starre decisis"], "confidence": "high", "phrase": true },
+    { "canonical": "Tortious Interference", "aliases": ["tortious interference", "tortuous interference"], "confidence": "high", "phrase": true },
+    { "canonical": "Mens Rea", "aliases": ["mens rea", "mensrea", "mens-rea"], "confidence": "high", "phrase": true },
+    { "canonical": "Actus Reus", "aliases": ["actus reus", "actusreus", "actus-reus"], "confidence": "high", "phrase": true },
+    { "canonical": "Res Judicata", "aliases": ["res judicata", "res-judicata"], "confidence": "high", "phrase": true },
+    { "canonical": "Amicus Curiae", "aliases": ["amicus curiae", "amicus brief", "amicus-curiae"], "confidence": "high", "phrase": true },
+    { "canonical": "Force Majeure", "aliases": ["force majeure", "force majure", "force-majeure"], "confidence": "high", "phrase": true }
+  ],
+  "contextTokens": {
+    "legal": ["court", "judge", "trial", "lawsuit", "attorney", "law", "legal", "case", "counsel", "litigation", "filing", "motion"]
+  }
+}
