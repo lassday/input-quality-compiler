@@ -18,7 +18,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, "..");
 
-const base = JSON.parse(fs.readFileSync(path.join(ROOT, "src/default-dictionary.json"), "utf8"));
+const base = JSON.parse(fs.readFileSync(path.join(ROOT, "src/brian-term-dictionary.json"), "utf8"));
 const legal = JSON.parse(fs.readFileSync(path.join(ROOT, "examples/iqc-pack-legal.json"), "utf8"));
 
 test("Path 2 · merge preserves base + adds pack entries", () => {
@@ -103,6 +103,6 @@ test("Path 2 · merged dictionary loads + IQC corrects legal typos", () => {
   } finally {
     fs.unlinkSync(tmpPath);
     // Restore the bundled default for downstream tests.
-    reloadDictionary(path.join(ROOT, "src/default-dictionary.json"));
+    reloadDictionary(path.join(ROOT, "src/brian-term-dictionary.json"));
   }
 });
