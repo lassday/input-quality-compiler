@@ -180,11 +180,15 @@ function _extractFileRefs(cleanedText) {
   const _hasCodeIntent = _ACTION_VERB_RX.test(cleanedText) || _DEBUG_QUESTION_RX.test(cleanedText);
   if (!_hasCodeIntent) return out;
 
-  const lower = cleanedText.toLowerCase();
+  // Match on a hyphen/underscore-normalized form so "write-evidence" in a
+  // brief hits the "write evidence" alias (and vice versa) without depending
+  // on the monorepo kebab index, which is empty when this package is consumed
+  // standalone (outside apps/workspace-runtime).
+  const lower = cleanedText.toLowerCase().replace(/[-_]+/g, " ");
   const concepts = Object.keys(_CONCEPT_ALIAS_MAP).sort((a, b) => b.length - a.length);
   for (const concept of concepts) {
     if (out.length >= MAX_FILE_REFS) return out;
-    const rx = new RegExp("\\b" + _escapeRx(concept) + "\\b", "i");
+    const rx = new RegExp("\\b" + _escapeRx(concept.replace(/[-_]+/g, " ")) + "\\b", "i");
     if (rx.test(lower)) push(_CONCEPT_ALIAS_MAP[concept]);
   }
 
